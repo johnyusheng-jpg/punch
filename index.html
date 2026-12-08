@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>員工打卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  /* ====== 安裝時只要改這兩行 ====== */
+  window.CONFIG = {
+    LIFF_ID: '請填入 LIFF ID',          // 例如 1234567890-AbCdEfGh
+    API_URL: '請填入 Apps Script 網址'   // 例如 https://script.google.com/macros/s/xxxx/exec
+  };
+</script>
+<style>
+:root{
+  --bg:#efece6;--panel:#fff;--ink:#1c1b19;--muted:#6f6a62;--line:#dcd7cf;
+  --brick:#c8371e;--work:#1f7a4d;--brk:#b7791f;--out:#2f6db5;--warn:#c8371e;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171513;--panel:#22201d;--ink:#f1eee8;--muted:#a49d92;--line:#37332e;
+    --brick:#e0553b;--work:#43b07b;--brk:#e0a43f;--out:#6aa1e6;--warn:#f07158}
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;max-width:640px;margin:0 auto}
+.co{font-weight:700;font-size:17px}
+main{max-width:640px;margin:0 auto;padding:0 16px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--muted)}
+.center{text-align:center}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--out);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.btn{background:var(--brick);color:#fff;font-weight:700;width:100%;margin-top:16px}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--line);min-height:36px;padding:0 12px;font-size:14px}
+.msg{min-height:1.5em;margin:12px 0 0;font-size:15px;white-space:pre-line}
+.msg.ok{color:var(--work)}.msg.err{color:var(--warn)}
+
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 18px;margin-bottom:14px;text-align:center}
+.who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:18px;font-weight:700}
+.pill{display:inline-block;font-size:14px;font-weight:500;padding:3px 10px;border-radius:999px;color:#fff;background:var(--muted)}
+.s-work{background:var(--work)}.s-brk{background:var(--brk)}.s-out{background:var(--out)}.s-off{background:var(--muted)}
+.clock{font-size:clamp(52px,17vw,84px);font-weight:700;letter-spacing:.02em;line-height:1.05;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.date{color:var(--muted)}
+.acts{display:grid;gap:10px;margin-top:20px}
+.act{font-size:20px;font-weight:700;min-height:64px;border-radius:14px}
+.act.main{background:var(--brick);color:#fff;min-height:84px;font-size:24px}
+.act.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{padding:8px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl b{display:inline-block;min-width:3.4em;margin-right:4px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--bg);color:var(--muted);border:1px solid var(--line);margin-left:4px}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500;border-top:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.iss{color:var(--warn);font-size:13px}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.who-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.who-card b{display:block;margin-bottom:4px}
+.who-card small{display:block;color:var(--muted);font-size:13px}
+.row{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.row:first-child{border-top:0}
+.row .txt{flex:1 1 220px}
+.row .btns{display:flex;gap:8px}
+.ok-btn{background:var(--work);color:#fff}
+.no-btn{background:var(--bg);color:var(--warn);border:1px solid var(--line)}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inline input{flex:1 1 160px;width:auto}
+.inline button{flex:none}
+.out a{color:var(--out);font-weight:700;margin-right:14px}
+@media (max-width:420px){table{font-size:14px}th,td{padding:7px 4px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="co" id="co">員工打卡</div>
+  <button class="tab" id="toAdmin" type="button" hidden>管理</button>
+</header>
+
+<main>
+  <section id="vLoad" class="card center muted">載入中…</section>
+
+  <!-- 第一次使用：選姓名＋PIN，綁定 LINE 帳號 -->
+  <section id="vBind" hidden>
+    <div class="card">
+      <h2 id="bHello">第一次使用，請綁定</h2>
+      <p class="muted" style="margin:0">選擇你的名字並輸入主管給你的 PIN，之後在 LINE 打開就能直接打卡。</p>
+      <label for="bStaff">姓名</label>
+      <select id="bStaff"></select>
+      <label for="bPin">PIN 碼</label>
+      <input id="bPin" type="password" inputmode="numeric" autocomplete="off">
+      <button class="btn" id="bGo" type="button">綁定我的 LINE</button>
+      <p class="msg" id="bMsg"></p>
+    </div>
+  </section>
+
+  <!-- 打卡主畫面 -->
+  <section id="vMain" hidden>
+    <div class="hero">
+      <div class="who"><span id="mName"></span><span class="pill s-off" id="mState">未上班</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date"></div>
+      <div class="acts" id="acts"></div>
+      <p class="msg" id="mMsg"></p>
+    </div>
+
+    <div class="card">
+      <h2>今天的紀錄</h2>
+      <ul class="tl" id="tl"></ul>
+    </div>
+
+    <div class="card">
+      <h2>最近班次</h2>
+      <table>
+        <thead><tr><th>日期</th><th>上班</th><th>下班</th><th>工時</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+    </div>
+
+    <details class="card" id="fixBox">
+      <summary>忘記打卡？申請補登</summary>
+      <div class="two">
+        <div><label for="fDate">日期</label><input id="fDate" type="date"></div>
+        <div><label for="fTime">時間</label><input id="fTime" type="time"></div>
+      </div>
+      <label for="fType">補登項目</label>
+      <select id="fType">
+        <option>上班</option><option>下班</option><option>休息開始</option>
+        <option>休息結束</option><option>外出</option><option>外出返回</option>
+      </select>
+      <label for="fReason">原因</label>
+      <textarea id="fReason" maxlength="200" placeholder="例如：手機沒電，09:00 已到公司"></textarea>
+      <button class="btn" id="fGo" type="button">送出補登申請</button>
+      <p class="msg" id="fMsg"></p>
+    </details>
+
+    <div class="card">
+      <h2>我的補登申請</h2>
+      <ul class="tl" id="fixList"></ul>
+    </div>
+  </section>
+
+  <!-- 主管頁 -->
+  <section id="vAdmin" hidden>
+    <div class="card">
+      <div class="inline" style="justify-content:space-between"><h2 style="margin:0">今日出勤</h2>
+        <button class="ghost" id="aRefresh" type="button">重新整理</button></div>
+      <div class="board" id="aBoard" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><h2>待審補登</h2><div id="aFix"></div></div>
+    <div class="card"><h2>換綁 LINE 申請</h2><div id="aRebind"></div></div>
+    <div class="card"><h2>近 7 天異常</h2><div id="aIss"></div></div>
+    <div class="card">
+      <h2>月報表（Excel）</h2>
+      <div class="inline">
+        <input id="aYm" type="month" aria-label="月份">
+        <button class="btn" id="aRep" type="button" style="margin:0;width:auto">產生月報</button>
+      </div>
+      <p class="msg out" id="aRepOut"></p>
+    </div>
+    <div class="card"><h2>LINE 綁定</h2><p class="muted" style="margin:0 0 6px;font-size:14px">員工換了 LINE 帳號或綁錯人時，解除綁定後請他重新綁定。</p><div id="aDev"></div></div>
+    <p class="msg" id="aMsg"></p>
+    <button class="ghost" id="aBack" type="button">回到打卡頁</button>
+  </section>
+</main>
+
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+{
+  const CONFIG = window.CONFIG;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sess = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  };
+  const STATE = { off: ['未上班', 's-off'], work: ['上班中', 's-work'], '休息': ['休息中', 's-brk'], '外出': ['外出中', 's-out'] };
+  const views = ['vLoad', 'vBind', 'vMain', 'vAdmin'];
+  const show = v => views.forEach(x => { $(x).hidden = x !== v; });
+  const say = (el, text, kind) => { $(el).textContent = text || ''; $(el).className = 'msg' + (kind ? ' ' + kind : ''); };
+  const pad = n => String(n).padStart(2, '0');
+  const fatal = text => { show('vLoad'); $('vLoad').textContent = text; };
+  let offset = 0, busy = false, me = null;
+
+  // 呼叫 Apps Script 後端（用 text/plain 避免跨網域預檢）
+  async function call(action, data) {
+    let res;
+    try {
+      res = await fetch(CONFIG.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action, idToken: liff.getIDToken() }, data || {}))
+      });
+    } catch (e) { throw new Error('連線失敗，請確認網路後再試一次'); }
+    let j;
+    try { j = await res.json(); } catch (e) { throw new Error('伺服器回應錯誤，請確認 Apps Script 已部署為「所有人」可存取'); }
+    if (!j.ok) {
+      if (j.error === 'LOGIN_REQUIRED') { relogin(); throw new Error('登入已過期，重新登入中…'); }
+      if (j.error === 'NOT_REGISTERED') { start(); throw new Error('你的 LINE 尚未綁定員工資料'); }
+      throw new Error(j.error);
+    }
+    return j.data;
+  }
+
+  function relogin() {
+    const last = Number(sess.get('pk_relogin') || 0);
+    if (Date.now() - last < 60000) return fatal('登入逾時。請關閉這個頁面，從 LINE 重新打開。');
+    sess.set('pk_relogin', String(Date.now()));
+    if (liff.isInClient()) location.reload();
+    else { liff.logout(); liff.login({ redirectUri: location.href }); }
+  }
+
+  async function boot() {
+    if (/請填入/.test(CONFIG.LIFF_ID + CONFIG.API_URL)) return fatal('系統還沒設定完成：請編輯 index.html 最上方的 LIFF_ID 和 API_URL。');
+    if (typeof liff === 'undefined') return fatal('LINE 元件載入失敗，請確認網路後重新打開。');
+    try { await liff.init({ liffId: CONFIG.LIFF_ID }); }
+    catch (e) { return fatal('LINE 初始化失敗：' + (e.message || e)); }
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    if (!liff.getIDToken()) return fatal('無法取得 LINE 身分。請確認 LIFF 設定有勾選 openid 權限。');
+    start();
+  }
+
+  async function start() {
+    fatal('載入中…');
+    try { route(await call('me')); }
+    catch (e) { if (!/重新登入中/.test(e.message)) fatal(e.message); }
+  }
+
+  function route(r) {
+    $('co').textContent = r.company || '員工打卡';
+    if (r.registered) { render(r); show('vMain'); return; }
+    $('toAdmin').hidden = true;
+    $('bHello').textContent = '嗨' + (r.lineName ? '，' + r.lineName : '') + '！第一次使用請綁定';
+    $('bStaff').innerHTML = '<option value="">請選擇你的名字</option>' +
+      r.staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    if (r.pendingFor) say('bMsg', `你已申請綁定「${r.pendingFor}」，正在等主管核准。核准後會收到 LINE 通知。`, 'ok');
+    show('vBind');
+  }
+
+  $('bGo').addEventListener('click', async () => {
+    const id = $('bStaff').value, pin = $('bPin').value.trim();
+    if (!id || !pin) return say('bMsg', '請選擇姓名並輸入 PIN', 'err');
+    $('bGo').disabled = true; say('bMsg', '綁定中…');
+    try {
+      const r = await call('bind', { staffId: id, pin: pin });
+      $('bPin').value = '';
+      if (r.registered) { say('bMsg', ''); route(r); }
+      else { route(r); if (!r.pendingFor) say('bMsg', '綁定失敗，請再試一次', 'err'); }
+    } catch (e) { say('bMsg', e.message, 'err'); }
+    finally { $('bGo').disabled = false; }
+  });
+
+  function render(r) {
+    me = r;
+    offset = r.serverTime - Date.now();
+    $('toAdmin').hidden = !r.isAdmin;
+    $('mName').textContent = r.name;
+    const st = STATE[r.state] || STATE.off;
+    $('mState').textContent = st[0] + (r.state !== 'off' && r.since ? ' · ' + r.since + ' 上班' : '');
+    $('mState').className = 'pill ' + st[1];
+    $('acts').innerHTML = r.actions.map((a, i) =>
+      `<button type="button" class="act ${i ? 'alt' : 'main'}" data-t="${esc(a)}">${esc(a)}</button>`).join('');
+    $('tl').innerHTML = r.today.length ? r.today.map(p =>
+      `<li><b>${esc(p.time)}</b>${esc(p.type)}${p.src !== '打卡' ? `<span class="tag">${esc(p.src)}</span>` : ''}${p.flag ? `<span class="tag warn">${esc(p.flag)}</span>` : ''}</li>`).join('')
+      : '<li class="muted">今天還沒有打卡紀錄</li>';
+    $('days').innerHTML = r.days.length ? r.days.map(d =>
+      `<tr><td class="n">${esc(d.date)}</td><td class="n">${esc(d.in)}</td><td class="n">${esc(d.out)}</td><td class="n">${esc(d.work)}${d.fixed ? '<span class="tag">補登</span>' : ''}</td></tr>` +
+      (d.issues ? `<tr><td colspan="4" class="iss" style="border-top:0;padding-top:0">⚠ ${esc(d.issues)}</td></tr>` : '')).join('')
+      : '<tr><td colspan="4" class="muted">還沒有紀錄</td></tr>';
+    $('fixList').innerHTML = r.fixes.length ? r.fixes.map(f =>
+      `<li><b>${esc(f.status)}</b>${esc(f.when)} ${esc(f.type)}<br><small class="muted">${esc(f.reason)}</small></li>`).join('')
+      : '<li class="muted">沒有補登申請</li>';
+    if (r.msg) say('mMsg', r.msg, 'ok');
+    tick();
+  }
+
+  function tick() {
+    const d = new Date(Date.now() + offset);
+    $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    $('date').textContent = d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' 週' + '日一二三四五六'[d.getDay()];
+  }
+  setInterval(tick, 1000);
+
+  function getLoc() {
+    return new Promise(res => {
+      if (!navigator.geolocation) return res({ err: 'unsupported' });
+      navigator.geolocation.getCurrentPosition(
+        p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }),
+        e => res({ err: e.code === 1 ? 'denied' : 'fail' }),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  }
+
+  $('acts').addEventListener('click', async ev => {
+    const b = ev.target.closest('button[data-t]');
+    if (!b || busy) return;
+    busy = true;
+    const btns = $('acts').querySelectorAll('button');
+    btns.forEach(x => { x.disabled = true; });
+    let loc = { err: 'skip' };
+    if (me && me.geoOn) { say('mMsg', '正在取得位置…'); loc = await getLoc(); }
+    say('mMsg', '打卡中…');
+    try {
+      render(await call('punch', { type: b.dataset.t, loc: loc.err ? null : loc }));
+    } catch (e) {
+      let m = e.message;
+      if (loc.err === 'denied') m += '\n（定位被拒絕：請到手機「設定 → 隱私權／位置」允許 LINE 使用位置）';
+      say('mMsg', m, 'err');
+      btns.forEach(x => { x.disabled = false; });
+    } finally { busy = false; }
+  });
+
+  // 補登
+  $('fixBox').addEventListener('toggle', () => {
+    if (!$('fixBox').open) return;
+    const d = new Date(Date.now() + offset);
+    if (!$('fDate').value) $('fDate').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    if (!$('fTime').value) $('fTime').value = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  });
+  $('fGo').addEventListener('click', async () => {
+    const reason = $('fReason').value.trim();
+    if (!$('fDate').value || !$('fTime').value) return say('fMsg', '請填寫日期與時間', 'err');
+    if (!reason) return say('fMsg', '請填寫原因', 'err');
+    $('fGo').disabled = true; say('fMsg', '送出中…');
+    try {
+      const r = await call('fix', { date: $('fDate').value, time: $('fTime').value, type: $('fType').value, reason: reason });
+      $('fReason').value = ''; $('fDate').value = ''; $('fTime').value = '';
+      say('fMsg', '');
+      $('fixBox').open = false;
+      render(r);
+    } catch (e) { say('fMsg', e.message, 'err'); }
+    finally { $('fGo').disabled = false; }
+  });
+
+  // 回到畫面時自動更新狀態
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || $('vMain').hidden || busy) return;
+    try { render(await call('me')); say('mMsg', ''); } catch (e) { /* 下次再試 */ }
+  });
+
+  /* ---------- 主管頁 ---------- */
+  $('toAdmin').addEventListener('click', () => { show('vAdmin'); adminLoad(); });
+  $('aRefresh').addEventListener('click', adminLoad);
+  $('aBack').addEventListener('click', start);
+
+  async function adminLoad() {
+    say('aMsg', '載入中…');
+    try { renderAdmin(await call('admin')); say('aMsg', ''); }
+    catch (e) { say('aMsg', e.message, 'err'); }
+  }
+
+  function renderAdmin(d) {
+    if (!$('aYm').value) $('aYm').value = d.month;
+    $('aBoard').innerHTML = d.board.length ? d.board.map(b => {
+      const st = STATE[b.state] || STATE.off;
+      const label = b.state === 'off' ? (b.first ? '已下班' : '今天未打卡') : st[0];
+      return `<div class="who-card"><b>${esc(b.name)}</b><span class="pill ${st[1]}">${esc(label)}</span>
+        ${b.first ? `<small>上班 ${esc(b.first)}</small>` : ''}${b.last ? `<small>最後：${esc(b.last)}</small>` : ''}
+        ${b.flags ? `<small class="iss">⚠ ${esc(b.flags)}</small>` : ''}</div>`;
+    }).join('') : '<p class="muted">「員工」工作表還沒有在職員工</p>';
+
+    $('aFix').innerHTML = d.fixes.length ? d.fixes.map(f =>
+      `<div class="row"><div class="txt"><b>${esc(f.name)}</b>　${esc(f.when)} ${esc(f.type)}<br><small class="muted">${esc(f.reason)}（${esc(f.at)} 申請）</small></div>
+       <div class="btns"><button type="button" class="ok-btn" data-act="adminFix" data-id="${esc(f.id)}" data-ok="1">核准</button>
+       <button type="button" class="no-btn" data-act="adminFix" data-id="${esc(f.id)}" data-ok="" data-confirm="1">駁回</button></div></div>`).join('')
+      : '<p class="muted" style="margin:0">沒有待審的補登</p>';
+
+    $('aRebind').innerHTML = d.rebinds.length ? d.rebinds.map(r =>
+      `<div class="row"><div class="txt"><b>${esc(r.name)}</b>　想改用 LINE「${esc(r.lineName || '未知')}」打卡<br><small class="muted">${esc(r.at)} 申請</small></div>
+       <div class="btns"><button type="button" class="ok-btn" data-act="adminRebind" data-id="${esc(r.id)}" data-ok="1">核准</button>
+       <button type="button" class="no-btn" data-act="adminRebind" data-id="${esc(r.id)}" data-ok="" data-confirm="1">駁回</button></div></div>`).join('')
+      : '<p class="muted" style="margin:0">沒有換綁申請</p>';
+
+    $('aIss').innerHTML = d.issues.length ? '<table><thead><tr><th>姓名</th><th>日期</th><th>上班</th><th>下班</th></tr></thead><tbody>' +
+      d.issues.map(i => `<tr><td>${esc(i.name)}</td><td class="n">${esc(i.date)}</td><td class="n">${esc(i.in)}</td><td class="n">${esc(i.out)}</td></tr>
+        <tr><td colspan="4" class="iss" style="border-top:0;padding-top:0">⚠ ${esc(i.issues)}</td></tr>`).join('') + '</tbody></table>'
+      : '<p class="muted" style="margin:0">最近 7 天沒有異常</p>';
+
+    $('aDev').innerHTML = d.devices.map(v =>
+      `<div class="row"><div class="txt"><b>${esc(v.name)}</b>　<span class="muted">${v.bound ? 'LINE：' + esc(v.lineName || '已綁定') : '尚未綁定'}</span></div>
+       ${v.bound ? `<div class="btns"><button type="button" class="no-btn" data-act="adminUnbind" data-id="${esc(v.id)}" data-confirm="1">解除綁定</button></div>` : ''}</div>`).join('');
+  }
+
+  $('vAdmin').addEventListener('click', async ev => {
+    const b = ev.target.closest('button[data-act]');
+    if (!b || b.disabled) return;
+    if (b.dataset.confirm && b.dataset.armed !== '1') {
+      const orig = b.textContent;
+      b.dataset.armed = '1'; b.textContent = '再按一次確認';
+      setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = orig; } }, 3000);
+      return;
+    }
+    b.disabled = true; say('aMsg', '處理中…');
+    try {
+      renderAdmin(await call(b.dataset.act, { id: b.dataset.id, ok: !!b.dataset.ok }));
+      say('aMsg', '已完成', 'ok');
+    } catch (e) { say('aMsg', e.message, 'err'); b.disabled = false; }
+  });
+
+  $('aRep').addEventListener('click', async () => {
+    const ym = $('aYm').value;
+    if (!ym) return;
+    $('aRep').disabled = true;
+    $('aRepOut').textContent = '產生中，約需 10 秒…';
+    try {
+      const r = await call('adminReport', { ym: ym });
+      const safe = u => /^https:\/\//.test(u) ? esc(u) : '#';
+      $('aRepOut').innerHTML = `${esc(ym)} 月報已產生（${esc(r.staff)} 位員工、${esc(r.rows)} 個班次）<br>` +
+        `<a href="${safe(r.xlsx)}" data-ext="1">下載 Excel</a><a href="${safe(r.url)}" data-ext="1">在 Google 試算表開啟</a>`;
+    } catch (e) { $('aRepOut').textContent = e.message; }
+    finally { $('aRep').disabled = false; }
+  });
+
+  // 報表連結用外部瀏覽器開（要登入 Google 才能下載）
+  $('aRepOut').addEventListener('click', ev => {
+    const a = ev.target.closest('a[data-ext]');
+    if (!a) return;
+    ev.preventDefault();
+    if (liff.isInClient()) liff.openWindow({ url: a.href, external: true });
+    else window.open(a.href, '_blank', 'noopener');
+  });
+
+  boot();
+}
+</script>
+</body>
+</html>
